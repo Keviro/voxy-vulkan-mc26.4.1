@@ -2,6 +2,7 @@ package me.cortex.voxy.client.core.gl.shader;
 
 import me.cortex.voxy.client.core.gl.Capabilities;
 import me.cortex.voxy.client.core.gl.GlDebug;
+import me.cortex.voxy.client.core.vk.VulkanGL;
 import me.cortex.voxy.common.Logger;
 import me.cortex.voxy.common.util.ThreadUtils;
 import me.cortex.voxy.common.util.TrackedObject;
@@ -16,8 +17,7 @@ import java.util.*;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
-import static org.lwjgl.opengl.GL20.glDeleteProgram;
-import static org.lwjgl.opengl.GL20.glUseProgram;
+import static me.cortex.voxy.client.core.gl.VoxyGL.*;
 
 public class Shader extends TrackedObject {
     private final int id;
@@ -144,11 +144,9 @@ public class Shader extends TrackedObject {
 
 
         private int compileToProgram() {
-            int program = GL20C.glCreateProgram();
-            int[] shaders = new int[this.sources.size()];
+            Map<ShaderType, String> processed = new LinkedHashMap<>();
             {
                 String defs = this.defines.entrySet().stream().map(a->"#define " + a.getKey() + " " + a.getValue() + "\n").collect(Collectors.joining());
-                int i = 0;
                 for (var entry : this.sources.entrySet()) {
                     String src = entry.getValue();
 
@@ -161,9 +159,14 @@ public class Shader extends TrackedObject {
                         src = src.replace(replacement.getKey(), replacement.getValue());
                     }
 
-                    shaders[i++] = createShader(entry.getKey(), src);
+                    processed.put(entry.getKey(), src);
                 }
             }
+            if (VULKAN) {
+                return VulkanGL.createProgram(processed);
+            }
+            int program = GL20C.glCreateProgram();
+            int[] shaders = processed.entrySet().stream().mapToInt(entry -> createShader(entry.getKey(), entry.getValue())).toArray();
 
             for (int i : shaders) {
                 GL20C.glAttachShader(program, i);

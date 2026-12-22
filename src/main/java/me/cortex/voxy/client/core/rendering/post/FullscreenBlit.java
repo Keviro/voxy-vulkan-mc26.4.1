@@ -7,11 +7,7 @@ import me.cortex.voxy.client.core.rendering.util.SharedIndexBuffer;
 
 import java.util.function.Consumer;
 
-import static org.lwjgl.opengl.GL11C.*;
-import static org.lwjgl.opengl.GL15C.GL_ELEMENT_ARRAY_BUFFER;
-import static org.lwjgl.opengl.GL15C.glBindBuffer;
-import static org.lwjgl.opengl.GL30C.glBindVertexArray;
-import static org.lwjgl.opengl.GL45C.glCreateVertexArrays;
+import static me.cortex.voxy.client.core.gl.VoxyGL.*;
 
 public class FullscreenBlit {
     private static final int EMPTY_VAO = glCreateVertexArrays();

@@ -8,11 +8,7 @@ import java.lang.reflect.Array;
 import java.util.Arrays;
 
 import static org.lwjgl.opengl.ARBTimerQuery.GL_TIMESTAMP;
-import static org.lwjgl.opengl.ARBTimerQuery.glQueryCounter;
-import static org.lwjgl.opengl.GL15.glDeleteQueries;
-import static org.lwjgl.opengl.GL15.glGenQueries;
-import static org.lwjgl.opengl.GL15C.*;
-import static org.lwjgl.opengl.GL33.glGetQueryObjecti64;
+import static me.cortex.voxy.client.core.gl.VoxyGL.*;
 
 public class GPUTiming {
     public static GPUTiming INSTANCE = new GPUTiming();

@@ -56,16 +56,20 @@ void bubbleSortGlobal(uint start, uint id) {
 shared uint initalSort[OUTPUT_SIZE];
 
 
+uint getVisibility(uint id) {
+    return id < visibility.length() ? visibility[id] : 0;
+}
+
 //Returns the id of the max value
 uint atomicDerefMaxExchangeLocal(uint atId, uint id) {
-    const uint value = visibility[id];
+    const uint value = getVisibility(id);
     while (true) {
         const uint existingId = initalSort[atId];//TODO: check that this does what we want, and that it obtains the value of atValue, at this point
         if (existingId == id) {//If we are trying to insert self, return -1
             return uint(-1);
         }
         //Check if the value is less than the dereferenced value, if its not, return our own id
-        if (visibility[existingId&((1u<<31)-1)] <= value) {//Remove the flag bit
+        if (getVisibility(existingId&((1u<<31)-1)) <= value) {//Remove the flag bit
             return id;
         }
         //Attempt to swap, since we know we are less than the existingId
@@ -82,7 +86,7 @@ uint atomicDerefMaxExchangeLocal(uint atId, uint id) {
 void bubbleSortInital(uint vis, uint id) {
     uint start = 0;
     //Fast path cut out half the ops
-    if (visibility[initalSort[(OUTPUT_SIZE-1)>>1]] <= vis) {//Check if we are more than half way
+    if (getVisibility(initalSort[(OUTPUT_SIZE-1)>>1]) <= vis) {//Check if we are more than half way
         start = (OUTPUT_SIZE-1)>>1;
     }
 

@@ -2,7 +2,7 @@ package me.cortex.voxy.client.core.gl;
 
 import me.cortex.voxy.common.util.TrackedObject;
 
-import static org.lwjgl.opengl.GL45C.*;
+import static me.cortex.voxy.client.core.gl.VoxyGL.*;
 
 public class GlFramebuffer extends TrackedObject {
     public final int id;

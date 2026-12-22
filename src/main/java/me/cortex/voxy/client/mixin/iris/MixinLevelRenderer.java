@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import static org.lwjgl.opengl.GL11C.glViewport;
+import static me.cortex.voxy.client.core.gl.VoxyGL.*;
 
 @Mixin(LevelRenderer.class)
 public class MixinLevelRenderer {

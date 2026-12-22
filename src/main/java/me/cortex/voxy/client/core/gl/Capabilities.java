@@ -1,6 +1,7 @@
 package me.cortex.voxy.client.core.gl;
 
 import me.cortex.voxy.client.core.gl.shader.ShaderType;
+import me.cortex.voxy.client.core.vk.VulkanGL;
 import me.cortex.voxy.common.Logger;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL20C;
@@ -9,6 +10,7 @@ import org.lwjgl.system.MemoryUtil;
 
 import java.util.Locale;
 
+import static me.cortex.voxy.client.core.gl.VoxyGL.VULKAN;
 import static org.lwjgl.opengl.GL11.GL_NEAREST;
 import static org.lwjgl.opengl.GL11.GL_TEXTURE_2D;
 import static org.lwjgl.opengl.GL11.GL_TEXTURE_MAG_FILTER;
@@ -55,6 +57,27 @@ public class Capabilities {
     public final boolean hasBrokenDepthSampler;
 
     public Capabilities() {
+        if (VULKAN) {
+            this.sparseBuffer = false;
+            this.compute = VulkanGL.SUPPORTED;
+            this.indirectParameters = true;
+            this.repFragTest = false;
+            this.meshShaders = false;
+            this.canQueryGpuMemory = true;
+            this.INT64_t = false;
+            this.subgroup = false;
+            this.ssboMaxSize = VulkanGL.MAX_STORAGE_RANGE;
+            this.ssboBindingAlignment = VulkanGL.STORAGE_ALIGNMENT;
+            this.isMesa = false;
+            this.isIntel = VulkanGL.VENDOR == 0x8086;
+            this.isNvidia = VulkanGL.VENDOR == 0x10DE;
+            this.isAmd = VulkanGL.VENDOR == 0x1002;
+            this.totalDedicatedMemory = VulkanGL.DEDICATED_MEMORY;
+            this.totalDynamicMemory = 0;
+            this.nvBarryCoords = false;
+            this.hasBrokenDepthSampler = false;
+            return;
+        }
         var cap = GL.getCapabilities();
         this.sparseBuffer = cap.GL_ARB_sparse_buffer;
         this.compute = cap.glDispatchComputeIndirect != 0;
@@ -215,6 +238,9 @@ public class Capabilities {
     public long getFreeDedicatedGpuMemory() {
         if (!this.canQueryGpuMemory) {
             throw new IllegalStateException("Cannot query gpu memory, missing extension");
+        }
+        if (VULKAN) {
+            return VulkanGL.freeDedicatedMemory();
         }
         return glGetInteger64(GL_GPU_MEMORY_INFO_CURRENT_AVAILABLE_VIDMEM_NVX)*1024;//Since its in Kb
     }

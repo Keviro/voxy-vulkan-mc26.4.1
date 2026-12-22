@@ -8,7 +8,9 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.api.v0.IrisApi;
 import net.irisshaders.iris.gl.IrisRenderSystem;
+import net.irisshaders.iris.gl.sampler.SamplerLimits;
 import net.irisshaders.iris.shadows.ShadowRenderer;
+import org.lwjgl.opengl.GL11C;
 
 import java.io.IOException;
 
@@ -53,7 +55,8 @@ public class IrisUtil {
     }
 
     private static void clearIrisSamplers0() {
-        for (int i = 0; i < 16; i++) {
+        for (int i = 0; i < SamplerLimits.get().getMaxTextureUnits(); i++) {
+            IrisRenderSystem.bindTextureToUnit(GL11C.GL_TEXTURE_2D, i, 0);
             IrisRenderSystem.bindSamplerToUnit(i, 0);
         }
     }

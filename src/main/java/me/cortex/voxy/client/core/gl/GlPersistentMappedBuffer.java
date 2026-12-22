@@ -3,8 +3,7 @@ package me.cortex.voxy.client.core.gl;
 import me.cortex.voxy.common.util.TrackedObject;
 
 import static org.lwjgl.opengl.ARBMapBufferRange.GL_MAP_WRITE_BIT;
-import static org.lwjgl.opengl.GL15.glDeleteBuffers;
-import static org.lwjgl.opengl.GL45C.*;
+import static me.cortex.voxy.client.core.gl.VoxyGL.*;
 
 public class GlPersistentMappedBuffer extends TrackedObject {
     public final int id;

@@ -44,8 +44,7 @@ import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.locks.ReentrantLock;
 
 import static me.cortex.voxy.client.core.model.ModelStore.MODEL_SIZE;
-import static org.lwjgl.opengl.ARBDirectStateAccess.nglTextureSubImage2D;
-import static org.lwjgl.opengl.GL11.*;
+import static me.cortex.voxy.client.core.gl.VoxyGL.*;
 
 //Manages the storage and updating of model states, textures and colours
 
@@ -642,7 +641,7 @@ public class ModelFactory {
         // todo: put in like the render layer type ig? along with colour resolver info
         int modelFlags = 0;
         modelFlags |= tintSources != null?1:0;
-        modelFlags |= isBiomeColourDependent?2:0;//Basicly whether to use the next int as a colour or as a base index/id into a colour buffer for biome dependent colours
+        modelFlags |= tintSources != null && isBiomeColourDependent?2:0;//Basicly whether to use the next int as a colour or as a base index/id into a colour buffer for biome dependent colours
         modelFlags |= layer == ChunkSectionLayer.TRANSLUCENT?4:0;//Is translucent
 
 

@@ -20,10 +20,7 @@ import org.lwjgl.opengl.GL30;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
-import static org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT;
-import static org.lwjgl.opengl.GL30C.*;
-import static org.lwjgl.opengl.GL31.GL_UNIFORM_BUFFER;
-import static org.lwjgl.opengl.GL45C.*;
+import static me.cortex.voxy.client.core.gl.VoxyGL.*;
 
 public class IrisVoxyRenderPipeline extends AbstractRenderPipeline {
     private static final int UNIFORM_BINDING_POINT = 7;//TODO make ths binding point... not randomly 5
@@ -216,7 +213,7 @@ public class IrisVoxyRenderPipeline extends AbstractRenderPipeline {
     @Override
     public void bindUniforms(int bindingPoint) {
         if (this.shaderUniforms != null) {
-            GL30.glBindBufferBase(GL_UNIFORM_BUFFER, bindingPoint, this.shaderUniforms.id);// todo: dont randomly select this to 5
+            glBindBufferBase(GL_UNIFORM_BUFFER, bindingPoint, this.shaderUniforms.id);// todo: dont randomly select this to 5
         }
     }
 

@@ -22,34 +22,7 @@ import org.lwjgl.system.MemoryUtil;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
-import static org.lwjgl.opengl.GL11C.GL_ALWAYS;
-import static org.lwjgl.opengl.GL11C.GL_DEPTH_TEST;
-import static org.lwjgl.opengl.GL11C.GL_EQUAL;
-import static org.lwjgl.opengl.GL11C.GL_KEEP;
-import static org.lwjgl.opengl.GL11C.GL_REPLACE;
-import static org.lwjgl.opengl.GL11C.GL_STENCIL_TEST;
-import static org.lwjgl.opengl.GL11C.glColorMask;
-import static org.lwjgl.opengl.GL11C.glDisable;
-import static org.lwjgl.opengl.GL11C.glEnable;
-import static org.lwjgl.opengl.GL11C.glStencilFunc;
-import static org.lwjgl.opengl.GL11C.glStencilMask;
-import static org.lwjgl.opengl.GL11C.glStencilOp;
-import static org.lwjgl.opengl.GL30C.GL_COLOR_ATTACHMENT0;
-import static org.lwjgl.opengl.GL30C.GL_DEPTH24_STENCIL8;
-import static org.lwjgl.opengl.GL30C.GL_FRAMEBUFFER;
-import static org.lwjgl.opengl.GL30C.glBindFramebuffer;
-import static org.lwjgl.opengl.GL42.*;
-import static org.lwjgl.opengl.GL42.GL_DEPTH_ATTACHMENT;
-import static org.lwjgl.opengl.GL42.GL_DEPTH_STENCIL;
-import static org.lwjgl.opengl.GL42.GL_NEAREST;
-import static org.lwjgl.opengl.GL42.GL_TEXTURE_MAG_FILTER;
-import static org.lwjgl.opengl.GL42.GL_TEXTURE_MIN_FILTER;
-import static org.lwjgl.opengl.GL42.glDepthFunc;
-import static org.lwjgl.opengl.GL42.glDepthMask;
-import static org.lwjgl.opengl.GL42.glUniform2f;
-import static org.lwjgl.opengl.GL42.nglUniformMatrix4fv;
-import static org.lwjgl.opengl.GL45.glClearNamedFramebufferfi;
-import static org.lwjgl.opengl.GL45C.glBindTextureUnit;
+import static me.cortex.voxy.client.core.gl.VoxyGL.*;
 
 public abstract class AbstractRenderPipeline extends TrackedObject {
     public final RenderProperties properties;

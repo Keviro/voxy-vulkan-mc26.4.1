@@ -11,8 +11,7 @@ import me.cortex.voxy.common.util.TrackedObject;
 import java.util.ArrayList;
 
 import static org.lwjgl.opengl.ARBSparseBuffer.GL_SPARSE_STORAGE_BIT_ARB;
-import static org.lwjgl.opengl.GL11.GL_RGBA8;
-import static org.lwjgl.opengl.GL11C.*;
+import static me.cortex.voxy.client.core.gl.VoxyGL.*;
 
 //System to allow reuse/recycling of render buffer/texture allocations
 // specfically the geometry buffer and texture atlas allocation
@@ -107,6 +106,9 @@ public class RenderResourceReuse {
         }
 
         geometryCapacity = Math.max(512*1024*1024, geometryCapacity);//min of 512 mb
+        if (VULKAN) {
+            geometryCapacity = Math.min(geometryCapacity, Math.min(Capabilities.INSTANCE.ssboMaxSize & ~1023L, 2L << 30));
+        }
 
         //Limit to available dedicated memory if possible
         if (Capabilities.INSTANCE.canQueryGpuMemory) {

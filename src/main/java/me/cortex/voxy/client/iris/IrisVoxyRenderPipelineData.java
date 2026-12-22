@@ -31,6 +31,7 @@ import net.irisshaders.iris.uniforms.custom.CustomUniforms;
 import net.irisshaders.iris.uniforms.custom.cached.*;
 import org.joml.*;
 import org.lwjgl.system.MemoryUtil;
+import org.lwjgl.vulkan.VK10;
 
 import java.util.*;
 import java.util.function.IntConsumer;
@@ -39,10 +40,7 @@ import java.util.function.LongConsumer;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
-import static org.lwjgl.opengl.ARBDirectStateAccess.glBindTextureUnit;
-import static org.lwjgl.opengl.ARBUniformBufferObject.glBindBufferBase;
-import static org.lwjgl.opengl.GL33C.glBindSampler;
-import static org.lwjgl.opengl.GL43C.GL_SHADER_STORAGE_BUFFER;
+import static me.cortex.voxy.client.core.gl.VoxyGL.*;
 
 public class IrisVoxyRenderPipelineData {
     public IrisVoxyRenderPipeline thePipeline;
@@ -353,12 +351,37 @@ public class IrisVoxyRenderPipelineData {
         uniforms.put(name, new UniformWritingHolder(name, type, offset->ptr->writer.accept(ptr+offset)));
     }
 
-    private static final Map<GlSampler.Description, GlSampler> SAMPLERS = new HashMap<>();
+    private static final Map<GlSampler.Description, Integer> SAMPLERS = new HashMap<>();
+    private static int createSampler(GlSampler.Description description) {
+        int sampler = glCreateSamplers();
+        int filter = description.linear() ? GL_LINEAR : GL_NEAREST;
+        int wrap = description.clamp() ? GL_CLAMP_TO_EDGE : GL_REPEAT;
+        glSamplerParameteri(sampler, GL_TEXTURE_MAG_FILTER, filter);
+        glSamplerParameteri(sampler, GL_TEXTURE_MIN_FILTER, !description.mipmapped() ? filter : description.linear() ?
+                (description.linearMips() ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR_MIPMAP_NEAREST) : (description.linearMips() ? GL_NEAREST_MIPMAP_LINEAR : GL_NEAREST_MIPMAP_NEAREST));
+        glSamplerParameteri(sampler, GL_TEXTURE_WRAP_S, wrap);
+        glSamplerParameteri(sampler, GL_TEXTURE_WRAP_T, wrap);
+        glSamplerParameteri(sampler, GL_TEXTURE_WRAP_R, wrap);
+        if (description.hardwareShadow()) {
+            glSamplerParameteri(sampler, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
+            glSamplerParameteri(sampler, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
+        }
+        return sampler;
+    }
+
+    private static int getTexture(IrisImage image) {
+        return GlDeviceUtil.glId(image.getView(), switch (image.getType()) {
+            case TEXTURE_1D -> VK10.VK_IMAGE_VIEW_TYPE_1D;
+            case TEXTURE_2D, TEXTURE_RECTANGLE -> VK10.VK_IMAGE_VIEW_TYPE_2D;
+            case TEXTURE_3D -> VK10.VK_IMAGE_VIEW_TYPE_3D;
+        });
+    }
+
     private static IntConsumer createTextureBinder(SamplerHolder.TextureBinding binding, SamplerHeapLayout.Type type) {
         return unit->{
             var resolved = binding.resolve(type);
-            glBindTextureUnit(unit, resolved.image() != null ? (int) resolved.image().getView() : GlDeviceUtil.glId(resolved.texture()));
-            glBindSampler(unit, resolved.nativeSampler() != null ? GlDeviceUtil.glId(resolved.nativeSampler()) : SAMPLERS.computeIfAbsent(resolved.sampler(), GlSampler::new).getId());
+            glBindTextureUnit(unit, resolved.image() != null ? getTexture(resolved.image()) : GlDeviceUtil.glId(resolved.texture()));
+            glBindSampler(unit, resolved.nativeSampler() != null ? GlDeviceUtil.glId(resolved.nativeSampler()) : SAMPLERS.computeIfAbsent(resolved.sampler(), IrisVoxyRenderPipelineData::createSampler));
         };
     }
 

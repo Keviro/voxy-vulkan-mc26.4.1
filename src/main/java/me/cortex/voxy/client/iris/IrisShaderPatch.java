@@ -12,7 +12,6 @@ import me.cortex.voxy.client.mixin.iris.DepthTransformerAccessor;
 import me.cortex.voxy.common.Logger;
 import net.irisshaders.iris.shaderpack.ShaderPack;
 import net.irisshaders.iris.shaderpack.include.AbsolutePackPath;
-import org.lwjgl.opengl.ARBDrawBuffersBlend;
 
 import java.io.IOException;
 import java.lang.reflect.Modifier;
@@ -23,8 +22,7 @@ import java.util.List;
 import java.util.function.Function;
 import java.util.function.IntSupplier;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL33.*;
+import static me.cortex.voxy.client.core.gl.VoxyGL.*;
 
 public class IrisShaderPatch {
     public static final int VERSION = ((IntSupplier)()->1).getAsInt();
@@ -308,7 +306,7 @@ public class IrisShaderPatch {
                 } else {
                     glEnablei(GL_BLEND, s.buffer);
                     //_sigh_ thanks nvidia
-                    ARBDrawBuffersBlend.glBlendFuncSeparateiARB(s.buffer, s.sRGB, s.dRGB, s.sA, s.dA);
+                    glBlendFuncSeparateiARB(s.buffer, s.sRGB, s.dRGB, s.sA, s.dA);
                 }
             }
         };

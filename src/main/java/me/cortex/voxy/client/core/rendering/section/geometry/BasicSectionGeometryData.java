@@ -7,9 +7,7 @@ import me.cortex.voxy.common.util.ThreadUtils;
 
 import static org.lwjgl.opengl.ARBSparseBuffer.GL_SPARSE_STORAGE_BIT_ARB;
 import static org.lwjgl.opengl.ARBSparseBuffer.glBufferPageCommitmentARB;
-import static org.lwjgl.opengl.GL11C.*;
-import static org.lwjgl.opengl.GL15C.GL_ARRAY_BUFFER;
-import static org.lwjgl.opengl.GL15C.glBindBuffer;
+import static me.cortex.voxy.client.core.gl.VoxyGL.*;
 
 public class BasicSectionGeometryData implements IGeometryData {
     public static final int SECTION_METADATA_SIZE = 32;

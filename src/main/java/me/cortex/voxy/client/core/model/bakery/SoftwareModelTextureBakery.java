@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.CardinalLighting;
@@ -35,6 +36,7 @@ import org.lwjgl.system.MemoryUtil;
 import java.util.ArrayList;
 import java.util.List;
 
+import static me.cortex.voxy.client.core.gl.VoxyGL.VULKAN;
 import static org.lwjgl.opengl.ARBDirectStateAccess.glGetTextureImage;
 import static org.lwjgl.opengl.GL11.*;
 import static org.lwjgl.opengl.GL11C.GL_RGBA;
@@ -72,6 +74,12 @@ public class SoftwareModelTextureBakery {
         //Just do it ourselves as doing it with b3d has some issues, (doing it ourselves is also just much much much shorter)
         var texture = new int[width * height];
 
+        if (VULKAN) {
+            copyAtlasSprites(texture, width, height);
+            this.rasterizer.setSamplerTexture(texture, width, height);
+            return;
+        }
+
         glFlush();
         glFinish();
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -83,6 +91,27 @@ public class SoftwareModelTextureBakery {
         glPixelStorei(GL_PACK_ALIGNMENT, 4);
         glGetTextureImage(GlDeviceUtil.glId(texView), 0, GL_RGBA, GL_UNSIGNED_BYTE, texture);
         this.rasterizer.setSamplerTexture(texture, width, height);
+    }
+
+    private static void copyAtlasSprites(int[] texture, int width, int height) {
+        for (var sprite : Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS).sprites) {
+            var contents = sprite.contents();
+            var image = contents.byMipLevel[0];
+            int stride = image.getWidth();
+            var pixels = image.getPixelsABGR();
+            int frame = contents.isAnimated() ? contents.getUniqueFrames().getInt(0) : 0;
+            int frameX = frame % (stride / contents.width()) * contents.width();
+            int frameY = frame / (stride / contents.width()) * contents.height();
+            int startX = Math.round(sprite.getU0() * width);
+            int startY = Math.round(sprite.getV0() * height);
+            int paddingX = startX - sprite.getX();
+            int paddingY = startY - sprite.getY();
+            for (int y = -paddingY; y < contents.height() + paddingY; y++) {
+                for (int x = -paddingX; x < contents.width() + paddingX; x++) {
+                    texture[(startY + y) * width + startX + x] = pixels[(frameY + Math.clamp(y, 0, contents.height() - 1)) * stride + frameX + Math.clamp(x, 0, contents.width() - 1)];
+                }
+            }
+        }
     }
 
     private void bakeBlockModel(BlockState state) {

@@ -39,19 +39,12 @@ import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
-import org.lwjgl.opengl.GL11;
 
 import java.lang.ref.Cleaner;
 import java.util.Arrays;
 import java.util.List;
 
-import static org.lwjgl.opengl.ARBDirectStateAccess.glGetTextureLevelParameteri;
-import static org.lwjgl.opengl.GL11.glGetIntegerv;
-import static org.lwjgl.opengl.GL11C.*;
-import static org.lwjgl.opengl.GL30C.*;
-import static org.lwjgl.opengl.GL33.glBindSampler;
-import static org.lwjgl.opengl.GL43.GL_SHADER_STORAGE_BUFFER;
-import static org.lwjgl.opengl.GL43C.GL_SHADER_STORAGE_BUFFER_BINDING;
+import static me.cortex.voxy.client.core.gl.VoxyGL.*;
 
 public class VoxyRenderSystem {
     private final WorldEngine worldIn;
@@ -72,6 +65,7 @@ public class VoxyRenderSystem {
     private @Nullable ColumnStreamedBoundStore columnStreamedBoundStore;//Only used when FREX is enabled
 
     private final ViewportSelector<?> viewportSelector;
+    public @Nullable Viewport<?> deferredViewport;
 
     private final AbstractRenderPipeline pipeline;
     private final RenderProperties properties;
@@ -179,6 +173,9 @@ public class VoxyRenderSystem {
             glBindBufferBase(GL_SHADER_STORAGE_BUFFER, i, oldBufferBindings[i]);
         }
 
+        if (VULKAN) {
+            return;
+        }
         var stateManager = GlDeviceUtil.stateManager();
         for (int i = 0; i < 12; i++) {
             stateManager._activeTexture(GlConst.GL_TEXTURE0+i);
@@ -278,13 +275,19 @@ public class VoxyRenderSystem {
             oldBufferBindings[i] = glGetIntegeri(GL_SHADER_STORAGE_BUFFER_BINDING, i);
         }
 
-        var stateManager = GlDeviceUtil.stateManager();
-        stateManager._enableDepthTest();
-        stateManager._depthFunc(this.properties.closerEqualDepthCompare());
-        stateManager._depthMask(true);
-        stateManager._disablePolygonOffset();
+        var stateManager = VULKAN ? null : GlDeviceUtil.stateManager();
+        if (VULKAN) {
+            glEnable(GL_DEPTH_TEST);
+            glDepthFunc(this.properties.closerEqualDepthCompare());
+            glDepthMask(true);
+        } else {
+            stateManager._enableDepthTest();
+            stateManager._depthFunc(this.properties.closerEqualDepthCompare());
+            stateManager._depthMask(true);
+            stateManager._disablePolygonOffset();
+        }
 
-        int oldFB = GL11.glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
+        int oldFB = glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
 
         int[] dims = new int[4];
         glGetIntegerv(GL_VIEWPORT, dims);
@@ -353,7 +356,7 @@ public class VoxyRenderSystem {
         glBindFramebuffer(GlConst.GL_FRAMEBUFFER, oldFB);
         glViewport(dims[0], dims[1], dims[2], dims[3]);
 
-        {//Reset state manager stuffs
+        if (!VULKAN) {//Reset state manager stuffs
             glUseProgram(0);
             stateManager._enableDepthTest();
             glEnable(GL_DEPTH_TEST);
@@ -507,14 +510,14 @@ public class VoxyRenderSystem {
     }
 
     private boolean frexStillHasWork() {
-        if (!VoxyClient.isFrexActive()) {
+        if (VULKAN || !VoxyClient.isFrexActive()) {
             return false;
         }
         //If frex is running we must tick everything to ensure correctness
         UploadStream.INSTANCE.tick();
         //Done here as is allows less gl state resetup
         this.modelService.tick();
-        GL11.glFinish();
+        glFinish();
         return this.nodeManager.hasWork() || this.renderGen.getTaskCount()!=0 || !this.modelService.areQueuesEmpty();
     }
 

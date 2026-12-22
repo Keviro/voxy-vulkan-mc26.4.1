@@ -3,6 +3,7 @@ package me.cortex.voxy.client.iris;
 import me.cortex.voxy.client.core.IrisVoxyRenderPipeline;
 import me.cortex.voxy.client.core.gl.GlTexture;
 import me.cortex.voxy.client.core.rendering.util.DepthFramebuffer;
+import me.cortex.voxy.client.core.util.GlDeviceUtil;
 import net.irisshaders.iris.backend.IrisImage;
 import net.irisshaders.iris.gl.sampler.GlSampler;
 import net.irisshaders.iris.gl.sampler.SamplerHolder;
@@ -52,7 +53,7 @@ public class VoxySamplers {
         @Override
         public long getView() {
             var texture = this.texture();
-            return texture == null ? 0 : texture.id;
+            return GlDeviceUtil.view(texture == null ? 0 : texture.id);
         }
 
         @Override
