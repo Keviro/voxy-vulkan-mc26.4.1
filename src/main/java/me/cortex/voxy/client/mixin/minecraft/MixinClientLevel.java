@@ -1,9 +1,12 @@
 package me.cortex.voxy.client.mixin.minecraft;
 
+import me.cortex.voxy.client.compat.FlashbackCompat;
 import me.cortex.voxy.client.config.VoxyConfig;
 import me.cortex.voxy.common.world.service.VoxelIngestService;
+import me.cortex.voxy.commonImpl.IWorldGetIdentifier;
 import me.cortex.voxy.commonImpl.VoxyCommon;
 import me.cortex.voxy.commonImpl.WorldIdentifier;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientChunkCache;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -42,11 +45,24 @@ public abstract class MixinClientLevel {
             final int serverChunkRadius,
             final int serverSimulationDistance,
             final LevelExtractor levelExtractor,
-            final boolean isDebug,
-            final long biomeZoomSeed,
             final int seaLevel,
             CallbackInfo cir) {
         this.bottomSectionY = ((Level)(Object)this).getMinY()>>4;
+
+        var biomeSeed = findBiomeSeed();
+        if (biomeSeed != null && dimension != null) {
+            ((IWorldGetIdentifier)this).voxy$setIdentifier(new WorldIdentifier(dimension, biomeSeed, dimensionType == null?null:dimensionType.unwrapKey().orElse(null)));
+        }
+    }
+
+    @Unique
+    private static Long findBiomeSeed() {
+        var replaySeed = FlashbackCompat.getReplayBiomeSeed();
+        if (replaySeed != null) {
+            return replaySeed == 0?null:replaySeed;
+        }
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        return server == null?null:(Long)WorldIdentifier.getBiomeSeed(server);
     }
 
     @Inject(method = "setBlocksDirty", at = @At("TAIL"))

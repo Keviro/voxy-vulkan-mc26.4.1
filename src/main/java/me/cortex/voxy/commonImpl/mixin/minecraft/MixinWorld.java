@@ -3,41 +3,35 @@ package me.cortex.voxy.commonImpl.mixin.minecraft;
 import me.cortex.voxy.commonImpl.IWorldGetIdentifier;
 import me.cortex.voxy.commonImpl.WorldIdentifier;
 import net.minecraft.core.Holder;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.DimensionType;
-import net.minecraft.world.level.storage.WritableLevelData;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Level.class)
-public class MixinWorld implements IWorldGetIdentifier {
-    @Unique
-    private WorldIdentifier identifier;
+public abstract class MixinWorld implements IWorldGetIdentifier {
+    @Shadow @Final private ResourceKey<Level> dimension;
+    @Shadow @Final private Holder<DimensionType> dimensionTypeRegistration;
 
-    @Inject(method = "<init>", at = @At("RETURN"))
-    private void voxy$injectIdentifier(WritableLevelData properties,
-                                       ResourceKey<Level> key,
-                                       RegistryAccess registryManager,
-                                       Holder<DimensionType> dimensionEntry,
-                                       boolean isClient,
-                                       boolean debugWorld,
-                                       long seed,
-                                       int maxChainedNeighborUpdates,
-                                       CallbackInfo ci) {
-        if (key != null) {
-            this.identifier = new WorldIdentifier(key, seed, dimensionEntry == null?null:dimensionEntry.unwrapKey().orElse(null));
-        } else {
-            this.identifier = null;
-        }
-    }
+    @Shadow public abstract MinecraftServer getServer();
+
+    @Unique
+    private volatile WorldIdentifier identifier;
 
     @Override
     public WorldIdentifier voxy$getIdentifier() {
+        if (this.identifier == null && this.dimension != null && this.getServer() != null) {
+            this.identifier = new WorldIdentifier(this.dimension, WorldIdentifier.getBiomeSeed(this.getServer()), this.dimensionTypeRegistration == null?null:this.dimensionTypeRegistration.unwrapKey().orElse(null));
+        }
         return this.identifier;
+    }
+
+    @Override
+    public void voxy$setIdentifier(WorldIdentifier identifier) {
+        this.identifier = identifier;
     }
 }

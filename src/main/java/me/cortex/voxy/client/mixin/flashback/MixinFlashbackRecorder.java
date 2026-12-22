@@ -5,6 +5,8 @@ import com.moulberry.flashback.record.Recorder;
 import me.cortex.voxy.client.VoxyClientInstance;
 import me.cortex.voxy.client.compat.IFlashbackMeta;
 import me.cortex.voxy.commonImpl.VoxyCommon;
+import me.cortex.voxy.commonImpl.WorldIdentifier;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.RegistryAccess;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -23,6 +25,10 @@ public class MixinFlashbackRecorder {
             var instance = VoxyCommon.getInstance();
             if (instance instanceof VoxyClientInstance ci) {
                 ((IFlashbackMeta)this.metadata).setVoxyPath(ci.getStorageBasePath().toFile());
+                var identifier = WorldIdentifier.of(Minecraft.getInstance().level);
+                if (identifier != null) {
+                    ((IFlashbackMeta)this.metadata).setVoxyBiomeSeed(identifier.biomeSeed);
+                }
             }
         }
     }

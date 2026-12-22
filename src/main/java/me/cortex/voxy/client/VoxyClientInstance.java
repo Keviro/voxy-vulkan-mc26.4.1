@@ -4,6 +4,7 @@ import me.cortex.voxy.client.compat.FlashbackCompat;
 import me.cortex.voxy.client.config.VoxyConfig;
 import me.cortex.voxy.client.core.RenderResourceReuse;
 import me.cortex.voxy.client.mixin.sodium.AccessorSodiumWorldRenderer;
+import me.cortex.voxy.client.world.ServerWorldResolver;
 import me.cortex.voxy.common.Logger;
 import me.cortex.voxy.common.StorageConfigUtil;
 import me.cortex.voxy.common.config.ConfigBuildCtx;
@@ -14,7 +15,9 @@ import me.cortex.voxy.commonImpl.VoxyInstance;
 import me.cortex.voxy.commonImpl.WorldIdentifier;
 import net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.level.storage.LevelResource;
+import org.jetbrains.annotations.Nullable;
 
 import java.nio.file.Path;
 
@@ -22,6 +25,7 @@ public class VoxyClientInstance extends VoxyInstance {
     private final Config config;
     private final Path basePath;
     private final boolean noIngestOverride;
+    private final ServerWorldResolver worldResolver;
 
     public VoxyClientInstance() {
         {
@@ -34,7 +38,12 @@ public class VoxyClientInstance extends VoxyInstance {
             this.config = StorageConfigUtil.getCreateStorageConfig(Config.class, c->c.version==1&&c.sectionStorageConfig!=null, ()->DEFAULT_STORAGE_CONFIG, basePath);
         }
         super();
+        this.worldResolver = new ServerWorldResolver(this, this.basePath);
         this.updateDedicatedThreads();
+    }
+
+    public void tick(@Nullable ClientLevel level) {
+        this.worldResolver.tick(level);
     }
 
     @Override
@@ -84,6 +93,7 @@ public class VoxyClientInstance extends VoxyInstance {
 
     @Override
     public void shutdown() {
+        this.worldResolver.shutdown();
         super.shutdown();
         //Free the render resources cache since the entire instance is freed
         RenderResourceReuse.clearResources();

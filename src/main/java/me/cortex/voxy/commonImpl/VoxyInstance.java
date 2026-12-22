@@ -142,30 +142,43 @@ public abstract class VoxyInstance {
             Logger.error("Tried getting world object on voxy instance but its not running");
             return null;
         }
-        var world = this.getNullable(identifier);
-        if (world != null) {
-            world.markActive();
-            if (incrementRef) world.acquireRef();
-            return world;
+        WorldEngine world;
+        if (incrementRef) {
+            long stamp = this.activeWorldLock.readLock();
+            try {
+                world = this.activeWorlds.get(identifier);
+                if (world != null) {
+                    world.acquireRef();
+                    return world;
+                }
+            } finally {
+                this.activeWorldLock.unlockRead(stamp);
+            }
+        } else {
+            world = this.getNullable(identifier);
+            if (world != null) {
+                world.markActive();
+                return world;
+            }
         }
         long stamp = this.activeWorldLock.writeLock();
+        try {
+            if (!this.isRunning) {
+                Logger.error("Tried getting world object on voxy instance but its not running");
+                return null;
+            }
 
-        if (!this.isRunning) {
-            Logger.error("Tried getting world object on voxy instance but its not running");
+            world = this.activeWorlds.get(identifier);
+            if (world == null) {
+                //Create world here
+                world = this.createWorld(identifier);
+            }
+            world.markActive();
+
+            if (incrementRef) world.acquireRef();
+        } finally {
             this.activeWorldLock.unlockWrite(stamp);
-            return null;
         }
-
-        world = this.activeWorlds.get(identifier);
-        if (world == null) {
-            //Create world here
-            world = this.createWorld(identifier);
-        }
-        world.markActive();
-
-        if (incrementRef) world.acquireRef();
-
-        this.activeWorldLock.unlockWrite(stamp);
         identifier.cachedEngineObject = new WeakReference<>(world);
         return world;
     }
@@ -217,8 +230,13 @@ public abstract class VoxyInstance {
 
     public void addDebug(List<String> debug) {
         debug.add("MemoryBuffer, Count/Size (mb): " + MemoryBuffer.getCount() + "/" + (MemoryBuffer.getTotalSize()/1_000_000));
-        //TODO: fixme, doing this.activeWorlds.values() is not thread safe
-        debug.add("I/S/AWSC: " + this.ingestService.getTaskCount() + "/" + this.savingService.getTaskCount() + "/[" + this.activeWorlds.values().stream().map(a->""+a.getActiveSectionCount()).collect(Collectors.joining(", ")) + "]");//Active world section count
+        String sectionCounts = "?";
+        long stamp = this.activeWorldLock.tryReadLock();
+        if (stamp != 0) {
+            sectionCounts = this.activeWorlds.values().stream().map(a->""+a.getActiveSectionCount()).collect(Collectors.joining(", "));
+            this.activeWorldLock.unlockRead(stamp);
+        }
+        debug.add("I/S/AWSC: " + this.ingestService.getTaskCount() + "/" + this.savingService.getTaskCount() + "/[" + sectionCounts + "]");//Active world section count
     }
 
     public void shutdown() {

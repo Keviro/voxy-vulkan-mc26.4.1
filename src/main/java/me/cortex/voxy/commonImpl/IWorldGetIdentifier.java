@@ -1,5 +1,8 @@
 package me.cortex.voxy.commonImpl;
 
+import org.jetbrains.annotations.Nullable;
+
 public interface IWorldGetIdentifier {
-    WorldIdentifier voxy$getIdentifier();
+    @Nullable WorldIdentifier voxy$getIdentifier();
+    void voxy$setIdentifier(WorldIdentifier identifier);
 }

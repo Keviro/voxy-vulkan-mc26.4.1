@@ -276,7 +276,10 @@ public class Mapper {
     }
 
     public int getIdForBiome(Holder<Biome> biome) {
-        String biomeId = biome.unwrapKey().get().identifier().toString();
+        return this.getIdForBiome(biome.unwrapKey().get().identifier().toString());
+    }
+
+    public int getIdForBiome(String biomeId) {
         var entry = this.biome2biomeEntry.get(biomeId);
         if (entry == null) {
             entry = this.registerNewBiome(biomeId);

@@ -5,4 +5,7 @@ import java.io.File;
 public interface IFlashbackMeta {
     void setVoxyPath(File path);
     File getVoxyPath();
+
+    void setVoxyBiomeSeed(long seed);
+    long getVoxyBiomeSeed();
 }

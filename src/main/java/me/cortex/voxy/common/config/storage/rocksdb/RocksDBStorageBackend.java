@@ -141,6 +141,9 @@ public class RocksDBStorageBackend extends StorageBackend {
                     consumer.accept(key);
                     iter.next();
                 }
+                iter.status();
+            } catch (RocksDBException e) {
+                throw new RuntimeException(e);
             }
         }
     }

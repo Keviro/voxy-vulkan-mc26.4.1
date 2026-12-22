@@ -1,5 +1,6 @@
 package me.cortex.voxy.client.core;
 
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import me.cortex.voxy.client.core.gl.GlBuffer;
 import me.cortex.voxy.client.core.model.ModelBakerySubsystem;
 import me.cortex.voxy.client.core.rendering.Viewport;
@@ -10,6 +11,7 @@ import me.cortex.voxy.client.core.rendering.post.FullscreenBlit;
 import me.cortex.voxy.client.core.rendering.section.backend.AbstractSectionRenderer;
 import me.cortex.voxy.client.core.rendering.util.DepthFramebuffer;
 import me.cortex.voxy.client.core.rendering.util.UploadStream;
+import me.cortex.voxy.client.core.util.GlDeviceUtil;
 import me.cortex.voxy.client.iris.IrisVoxyRenderPipelineData;
 import net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings;
 import org.joml.Matrix4f;
@@ -36,6 +38,9 @@ public class IrisVoxyRenderPipeline extends AbstractRenderPipeline {
 
     private final GlBuffer shaderUniforms;
 
+    private final GpuTextureView[] attachedOpaqueTargets;
+    private final GpuTextureView[] attachedTranslucentTargets;
+
     public IrisVoxyRenderPipeline(RenderProperties properties, IrisVoxyRenderPipelineData data, AsyncNodeManager nodeManager, NodeCleaner nodeCleaner, HierarchicalOcclusionTraverser traversal, BooleanSupplier frexSupplier) {
         super(properties, nodeManager, nodeCleaner, traversal, frexSupplier, data.shouldDeferTranslucency());
         this.data = data;
@@ -45,21 +50,11 @@ public class IrisVoxyRenderPipeline extends AbstractRenderPipeline {
         this.data.thePipeline = this;
 
         //Bind the drawbuffers
-        var oDT = this.data.opaqueDrawTargets;
-        int[] binding = new int[oDT.length];
-        for (int i = 0; i < oDT.length; i++) {
-            binding[i] = GL30.GL_COLOR_ATTACHMENT0+i;
-            glNamedFramebufferTexture(this.fb.framebuffer.id, GL30.GL_COLOR_ATTACHMENT0+i, oDT[i], 0);
-        }
-        glNamedFramebufferDrawBuffers(this.fb.framebuffer.id, binding);
-
-        var tDT = this.data.translucentDrawTargets;
-        binding = new int[tDT.length];
-        for (int i = 0; i < tDT.length; i++) {
-            binding[i] = GL30.GL_COLOR_ATTACHMENT0+i;
-            glNamedFramebufferTexture(this.fbTranslucent.framebuffer.id, GL30.GL_COLOR_ATTACHMENT0+i, tDT[i], 0);
-        }
-        glNamedFramebufferDrawBuffers(this.fbTranslucent.framebuffer.id, binding);
+        this.attachedOpaqueTargets = new GpuTextureView[this.data.opaqueDrawTargets.length];
+        this.attachedTranslucentTargets = new GpuTextureView[this.data.translucentDrawTargets.length];
+        this.attachDrawTargets();
+        this.fb.framebuffer.setDrawBuffers(getDrawBuffers(this.attachedOpaqueTargets.length));
+        this.fbTranslucent.framebuffer.setDrawBuffers(getDrawBuffers(this.attachedTranslucentTargets.length));
 
         this.fb.framebuffer.verify();
         this.fbTranslucent.framebuffer.verify();
@@ -77,6 +72,29 @@ public class IrisVoxyRenderPipeline extends AbstractRenderPipeline {
         }
 
         this.depthBlit = new FullscreenBlit(properties, "voxy:post/blit_texture_depth_cutout.frag");
+    }
+
+    private static int[] getDrawBuffers(int count) {
+        int[] binding = new int[count];
+        for (int i = 0; i < count; i++) {
+            binding[i] = GL30.GL_COLOR_ATTACHMENT0+i;
+        }
+        return binding;
+    }
+
+    private void attachDrawTargets() {
+        attachDrawTargets(this.fb, this.data.opaqueDrawTargets, this.attachedOpaqueTargets);
+        attachDrawTargets(this.fbTranslucent, this.data.translucentDrawTargets, this.attachedTranslucentTargets);
+    }
+
+    private static void attachDrawTargets(DepthFramebuffer fb, IrisVoxyRenderPipelineData.DrawTarget[] targets, GpuTextureView[] attached) {
+        for (int i = 0; i < targets.length; i++) {
+            var view = targets[i].view();
+            if (attached[i] != view) {
+                fb.framebuffer.bind(GL30.GL_COLOR_ATTACHMENT0+i, GlDeviceUtil.glId(view));
+                attached[i] = view;
+            }
+        }
     }
 
     @Override
@@ -118,6 +136,7 @@ public class IrisVoxyRenderPipeline extends AbstractRenderPipeline {
 
     @Override
     protected int setup(Viewport<?> viewport, int sourceDepthTexture, int srcWidth, int srcHeight) {
+        this.attachDrawTargets();
         this.fb.resize(viewport.width, viewport.height);
         this.fbTranslucent.resize(viewport.width, viewport.height);
 

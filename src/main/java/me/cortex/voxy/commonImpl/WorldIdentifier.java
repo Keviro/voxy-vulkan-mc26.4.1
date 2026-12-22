@@ -9,7 +9,9 @@ import me.cortex.voxy.common.world.WorldEngine;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.dimension.DimensionType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -18,6 +20,7 @@ import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Objects;
 
 public class WorldIdentifier {
     private static final ResourceKey<DimensionType> NULL_DIM_KEY = ResourceKey.create(Registries.DIMENSION_TYPE, Identifier.parse("voxy:null_dimension_id"));
@@ -25,10 +28,15 @@ public class WorldIdentifier {
     public final ResourceKey<Level> key;
     public final long biomeSeed;
     public final ResourceKey<DimensionType> dimension;//Maybe?
+    public final @Nullable String storageId;
     private final transient long hashCode;
     @Nullable transient WeakReference<WorldEngine> cachedEngineObject;
 
     public WorldIdentifier(@NotNull ResourceKey<Level> key, long biomeSeed, @Nullable ResourceKey<DimensionType> dimension) {
+        this(key, biomeSeed, dimension, null);
+    }
+
+    public WorldIdentifier(@NotNull ResourceKey<Level> key, long biomeSeed, @Nullable ResourceKey<DimensionType> dimension, @Nullable String storageId) {
         if (key == null) {
             throw new IllegalStateException("Key cannot be null");
         }
@@ -36,7 +44,8 @@ public class WorldIdentifier {
         this.key = key;
         this.biomeSeed = biomeSeed;
         this.dimension = dimension;
-        this.hashCode = mixStafford13(registryKeyHashCode(key))^mixStafford13(registryKeyHashCode(dimension))^mixStafford13(biomeSeed);
+        this.storageId = storageId;
+        this.hashCode = storageId!=null?mixStafford13(storageId.hashCode()):mixStafford13(registryKeyHashCode(key))^mixStafford13(registryKeyHashCode(dimension))^mixStafford13(biomeSeed);
     }
 
     @Override
@@ -47,6 +56,9 @@ public class WorldIdentifier {
     @Override
     public boolean equals(Object obj) {
         if (obj instanceof WorldIdentifier other) {
+            if (other.storageId != null || this.storageId != null) {
+                return Objects.equals(other.storageId, this.storageId);
+            }
             return other.hashCode == this.hashCode &&
                     other.biomeSeed == this.biomeSeed &&
                     equal(other.key, this.key) &&//other.key.equals(this.key) &&
@@ -87,6 +99,10 @@ public class WorldIdentifier {
             return null;
         }
         return instance.getNullable(this);
+    }
+
+    public static long getBiomeSeed(MinecraftServer server) {
+        return BiomeManager.obfuscateSeed(server.getWorldGenSettings().options().seed());
     }
 
     public static WorldIdentifier of(Level level) {
@@ -151,6 +167,9 @@ public class WorldIdentifier {
     }
 
     public static String getWorldId(WorldIdentifier identifier) {
+        if (identifier.storageId != null) {
+            return identifier.storageId;
+        }
         String data = identifier.biomeSeed + identifier.key.toString();
         try {
             return bytesToHex(MessageDigest.getInstance("SHA-256").digest(data.getBytes())).substring(0, 32);
@@ -162,7 +181,7 @@ public class WorldIdentifier {
 
     @Override
     public String toString() {
-        return "WorldIdentifier[" + this.key.identifier().toString() + ", " + this.biomeSeed + ", " + this.dimension.identifier().toString() + ']';
+        return "WorldIdentifier[" + this.key.identifier().toString() + ", " + this.biomeSeed + ", " + this.dimension.identifier().toString() + (this.storageId==null?"":", " + this.storageId) + ']';
     }
 
     public static class GsonAdapter extends TypeAdapter<WorldIdentifier> {
@@ -183,6 +202,11 @@ public class WorldIdentifier {
             writer.name("dimension");
             writer.value(identifier.dimension.identifier().toString());
 
+            if (identifier.storageId != null) {
+                writer.name("storageId");
+                writer.value(identifier.storageId);
+            }
+
             writer.endObject();
         }
 
@@ -198,7 +222,8 @@ public class WorldIdentifier {
 
             var key = ResourceKey.create(Registries.DIMENSION, Identifier.parse(sKey));
             var dim = ResourceKey.create(Registries.DIMENSION_TYPE, Identifier.parse(sDim));
-            return new WorldIdentifier(key, biomeSeed, dim);
+            var storageId = obj.has("storageId")?obj.getAsJsonPrimitive("storageId").getAsString():null;
+            return new WorldIdentifier(key, biomeSeed, dim, storageId);
         }
     }
 }

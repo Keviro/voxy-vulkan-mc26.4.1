@@ -18,6 +18,22 @@ public class FlashbackCompat {
         return getReplayStoragePath0();
     }
 
+    public static Long getReplayBiomeSeed() {
+        if (!FLASHBACK_INSTALLED) {
+            return null;
+        }
+        return getReplayBiomeSeed0();
+    }
+
+    private static Long getReplayBiomeSeed0() {
+        ReplayServer replayServer = Flashback.getReplayServer();
+        if (replayServer == null) {
+            return null;
+        }
+        FlashbackMeta meta = replayServer.getMetadata();
+        return meta == null?0L:((IFlashbackMeta)meta).getVoxyBiomeSeed();
+    }
+
     private static Path getReplayStoragePath0() {
         ReplayServer replayServer = Flashback.getReplayServer();
         if (replayServer != null) {
