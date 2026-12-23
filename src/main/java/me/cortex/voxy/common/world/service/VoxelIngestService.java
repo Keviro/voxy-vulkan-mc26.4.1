@@ -12,11 +12,13 @@ import me.cortex.voxy.common.world.WorldUpdater;
 import me.cortex.voxy.commonImpl.VoxyCommon;
 import me.cortex.voxy.commonImpl.WorldIdentifier;
 import net.minecraft.core.SectionPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.chunk.DataLayer;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.lighting.LayerLightSectionStorage;
+import net.minecraft.world.level.lighting.SkyLightSectionStorage;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.concurrent.ConcurrentLinkedDeque;
@@ -87,6 +89,26 @@ public class VoxelIngestService {
         return supplier;
     }
 
+    public static DataLayer copySkyLight(Level level, SectionPos pos) {
+        if (!level.dimensionType().hasSkyLight()) {
+            return null;
+        }
+        var lightingProvider = level.getLightEngine();
+        var slp = lightingProvider.getLayerListener(LightLayer.SKY);
+        var sl = slp.getDataLayerData(pos);
+        if (sl != null) {
+            return sl.copy();
+        }
+
+        for (int y = pos.y() + 1; y < lightingProvider.getMaxLightSection(); y++) {
+            var above = slp.getDataLayerData(SectionPos.of(pos.x(), y, pos.z()));
+            if (above != null) {
+                return SkyLightSectionStorage.repeatFirstLayer(above);
+            }
+        }
+        return new DataLayer(15);
+    }
+
     private static boolean shouldIngestSection(LevelChunkSection section, int cx, int cy, int cz) {
         return true;
     }
@@ -124,7 +146,7 @@ public class VoxelIngestService {
                 i++;
                 if (section == null || !shouldIngestSection(section, chunk.getPos().x(), i, chunk.getPos().z())) continue;
                 engine.acquireRef();
-                this.ingestQueue.add(new IngestSection(chunk.getPos().x(), i, chunk.getPos().z(), engine, section, null, null));
+                this.ingestQueue.add(new IngestSection(chunk.getPos().x(), i, chunk.getPos().z(), engine, section, null, copySkyLight(chunk.getLevel(), SectionPos.of(chunk.getPos(), i))));
                 try {
                     this.service.execute();
                 } catch (Exception e) {
@@ -140,7 +162,6 @@ public class VoxelIngestService {
         }
 
         var blp = lightingProvider.getLayerListener(LightLayer.BLOCK);
-        var slp = lightingProvider.getLayerListener(LightLayer.SKY);
 
 
         i = chunk.getMinSectionY() - 1;
@@ -155,10 +176,7 @@ public class VoxelIngestService {
                 bl = bl.copy();
             }
 
-            var sl = slp.getDataLayerData(pos);
-            if (sl != null) {
-                sl = sl.copy();
-            }
+            var sl = copySkyLight(chunk.getLevel(), pos);
 
             //If its null for either, assume failure to obtain lighting and ignore section
             //if (blNone && slNone) {

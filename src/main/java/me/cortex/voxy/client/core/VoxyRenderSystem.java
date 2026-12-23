@@ -382,7 +382,9 @@ public class VoxyRenderSystem {
             glBlendEquation(GL_FUNC_ADD);
             stateManager._blendFuncSeparate(0,0, 0, 0);
             glBlendFunc(0, 0);
-            stateManager._disableBlend(0);
+            for (int i = 0; i < 8; i++) {
+                stateManager._disableBlend(i);
+            }
             glDisable(GL_BLEND);
             stateManager._depthFunc(GL_LESS);
             glDepthFunc(GL_LESS);

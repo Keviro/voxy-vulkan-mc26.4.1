@@ -53,6 +53,8 @@ public class WorldImporter implements IDataImporter {
     private final WorldEngine world;
     private final PalettedContainerRO<Holder<Biome>> defaultBiomeProvider;
     private final Codec<PalettedContainerRO<Holder<Biome>>> biomeCodec;
+    private final Codec<PalettedContainerRO<Holder<Biome>>> noiseBiomeCodec;
+    private final Strategy<Holder<Biome>> biomeStrategy;
     private final Codec<PalettedContainer<BlockState>> blockStateCodec;
     private final AtomicInteger estimatedTotalChunks = new AtomicInteger();//Slowly converges to the true value
     private final AtomicInteger totalChunks = new AtomicInteger();
@@ -133,6 +135,8 @@ public class WorldImporter implements IDataImporter {
 
         var factory = PalettedContainerFactory.create(mcWorld.registryAccess());
         this.biomeCodec = factory.biomeContainerCodec();
+        this.noiseBiomeCodec = factory.noiseBiomeContainerCodec();
+        this.biomeStrategy = factory.biomeStrategy();
         this.blockStateCodec = factory.blockStatesContainerCodec();
     }
 
@@ -468,14 +472,15 @@ public class WorldImporter implements IDataImporter {
         }
 
 
-        if (!chunk.contains("Status")) {
+        if (!chunk.contains("status")) {
             //Its not real so decrement the chunk
             this.totalChunks.decrementAndGet();
             return;
         }
 
         //Dont process non full chunk sections
-        var status = ChunkStatus.byName(chunk.getStringOr("Status", null));
+        var targetStatus = chunk.getCompound("retrogen").filter(r -> !r.getBooleanOr("has_below_zero_retrogen", false)).flatMap(r -> r.getString("target_status"));
+        var status = ChunkStatus.byName(targetStatus.orElse(chunk.getStringOr("status", null)));
         if (status != ChunkStatus.FULL && status != ChunkStatus.EMPTY) {//We also import empty since they are from data upgrade
             this.totalChunks.decrementAndGet();
             return;
@@ -532,7 +537,10 @@ public class WorldImporter implements IDataImporter {
         var blockStates = blockStatesRes.getPartialOrThrow();
         var biomes = this.defaultBiomeProvider;
         var optBiomes = section.getCompound("biomes");
-        if (optBiomes.isPresent()) {
+        var noiseBiomes = section.getCompound("noise_biomes").flatMap(tag -> this.noiseBiomeCodec.parse(NbtOps.INSTANCE, tag).result());
+        if (noiseBiomes.isPresent()) {
+            biomes = PalettedContainer.fromInitializer(this.biomeStrategy, (bx, by, bz) -> noiseBiomes.get().get(bx>>2, by>>2, bz>>2));
+        } else if (optBiomes.isPresent()) {
             biomes = this.biomeCodec.parse(NbtOps.INSTANCE, optBiomes.get()).result().orElse(this.defaultBiomeProvider);
         }
         VoxelizedSection csec = WorldConversionFactory.convert(
