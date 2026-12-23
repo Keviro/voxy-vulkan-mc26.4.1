@@ -168,7 +168,7 @@ public final class VulkanGL {
         try (var stack = MemoryStack.stackPush()) {
             var budgets = VmaBudget.calloc(VK_MAX_MEMORY_HEAPS, stack);
             Vma.vmaGetHeapBudgets(DEVICE.vma(), budgets);
-            return Math.max(budgets.get(HEAP).budget() - budgets.get(HEAP).usage(), 0);
+            return Math.max(budgets.get(HEAP).budget() - budgets.get(HEAP).usage(), 0) & ~1023L;
         }
     }
 
