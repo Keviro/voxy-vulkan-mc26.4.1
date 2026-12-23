@@ -18,6 +18,14 @@ final class VulkanProgram {
     private static final Pattern UNIFORM = Pattern.compile("layout\\s*\\(([^)]*)\\)\\s*uniform\\s+(?:\\w+\\s+)+?(\\w+)\\s*;");
     private static final Pattern UNIFORM_LOCATION = Pattern.compile("\\blocation\\s*=\\s*(\\d+)");
     private static final long COMPILER = shaderc_compiler_initialize();
+    private static final Map<Source, int[]> COMPILED = new LinkedHashMap<>(64, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Source, int[]> eldest) {
+            return this.size() > 64;
+        }
+    };
+
+    private record Source(ShaderType type, String text) {}
 
     record Binding(SpirvModule.Kind kind, int slot, int viewType) {}
 
@@ -42,7 +50,7 @@ final class VulkanProgram {
 
     VulkanProgram(Map<ShaderType, String> sources) {
         var stages = new EnumMap<ShaderType, SpirvModule>(ShaderType.class);
-        sources.forEach((type, source) -> stages.put(type, compile(type, source)));
+        sources.forEach((type, source) -> stages.put(type, new SpirvModule(COMPILED.computeIfAbsent(new Source(type, source), VulkanProgram::compile).clone())));
         linkVaryings(stages.get(ShaderType.VERTEX), stages.get(ShaderType.FRAGMENT));
 
         var bindings = new LinkedHashMap<Binding, Integer>();
@@ -181,13 +189,13 @@ final class VulkanProgram {
         return options;
     }
 
-    private static SpirvModule compile(ShaderType type, String source) {
-        long result = shaderc(type, source, false);
+    private static int[] compile(Source source) {
+        long result = shaderc(source.type, source.text, false);
         try {
             var words = Objects.requireNonNull(shaderc_result_get_bytes(result)).asIntBuffer();
             var code = new int[words.remaining()];
             words.get(code);
-            return new SpirvModule(code);
+            return code;
         } finally {
             shaderc_result_release(result);
         }

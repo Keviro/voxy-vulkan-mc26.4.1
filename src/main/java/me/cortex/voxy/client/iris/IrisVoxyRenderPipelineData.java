@@ -317,7 +317,7 @@ public class IrisVoxyRenderPipelineData {
     }
     private static List<UniformWritingHolder> createUniformSet(CustomUniforms cu, IrisShaderPatch patch) {
         Set<String> requested = new HashSet<>(List.of(patch.getUniformList()));
-        Map<String, UniformWritingHolder> uniforms = new LinkedHashMap<>();
+        Map<String, UniformWritingHolder> uniforms = new TreeMap<>();
 
         FunctionReturn cachedReturn = new FunctionReturn();
         for (var uniform : cu.frameUniforms()) {
